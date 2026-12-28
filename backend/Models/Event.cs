@@ -26,5 +26,11 @@ namespace VotingSystem.Models
 
         [Column("CreatedBy")]
         public int CreatedBy { get; set; }
+
+        // The status follows the clock, so it can never go out of date
+        public string CurrentStatus(DateTime utcNow) =>
+            utcNow < StartTime ? "Upcoming"
+            : utcNow <= EndTime ? "Active"
+            : "Completed";
     }
 }
