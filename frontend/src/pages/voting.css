@@ -1,0 +1,121 @@
+
+.page-wrapper {
+  min-height: 100vh;
+  background: #f4f6f9;
+  display: flex;
+  justify-content: center;
+  padding: 40px;
+  font-family: Arial, sans-serif;
+}
+
+.container {
+  width: 100%;
+  max-width: 1000px;
+  background: white;
+  padding: 30px;
+  border-radius: 16px;
+  box-shadow: 0 10px 30px rgba(0,0,0,0.1);
+}
+
+.header {
+  text-align: center;
+  margin-bottom: 30px;
+}
+
+.header h1 {
+  font-family: "Poppins", sans-serif;
+  font-weight: 600;
+  font-size: 25px;
+  margin: 0;
+  font-size: 32px;
+}
+
+.header p {
+   font-family: "Poppins", sans-serif;
+  font-weight: 400;
+  font-size: 20px;
+  color: gray;
+}
+
+.form {
+   
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.card {
+   
+  padding: 20px;
+  border: 1px solid #ddd;
+  border-radius: 12px;
+  background: #fff;
+}
+
+.card h2 {
+   font-family: "Poppins", sans-serif;
+  font-weight: 500;
+  font-size: 22px;
+  margin-bottom: 15px;
+}
+.grid2{
+  display: grid;
+  padding-top: 10px;
+  
+  max-width: 98%;
+}
+.grid {
+   
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 15px;
+}
+
+.grid-3 {
+  
+  display: grid;
+  grid-template-columns: 1fr 1fr 1fr;
+  gap: 10px;
+}
+
+input, select, textarea {
+   font-family: "Poppins", sans-serif;
+  font-weight: 350;
+  font-size: 15px;
+  padding: 10px;
+  border: 1px solid #ccc;
+  border-radius: 8px;
+  outline: none;
+}
+
+textarea {
+   font-family: "Poppins", sans-serif;
+  font-weight: 350;
+  font-size: 15px;
+  width: 100%;
+  min-height: 80px;
+  grid-column: span 2;
+}
+
+.checkbox-grid {
+   font-family: "Poppins", sans-serif;
+  font-weight: 350;
+  font-size: 15px;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+
+.btn {
+   font-family: "Poppins", sans-serif;
+  font-weight: 500;
+  font-size: 22px;
+   background: linear-gradient(135deg, #3b2f80, #5a4fcf);;
+  color: white;
+  padding: 12px;
+  border: none;
+  border-radius: 10px;
+  cursor: pointer;
+  font-size: 16px;
+}
+

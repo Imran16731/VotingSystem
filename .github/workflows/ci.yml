@@ -1,0 +1,137 @@
+name: CI Pipeline
+on:
+  push:
+    branches:
+      - jarifa2
+
+jobs:
+  build-frontend:
+    runs-on: ubuntu-latest
+    steps:
+    - uses: actions/checkout@v4
+    - uses: actions/setup-node@v4
+      with:
+        node-version: '20'
+        cache: 'npm'
+        cache-dependency-path: frontend/package-lock.json
+    - run: |
+        cd frontend
+        npm install
+        npm run build
+    
+    - name: Upload Frontend Build Artifacts
+      uses: actions/upload-artifact@v4
+      with:
+        name: frontend-dist
+        path: frontend/dist
+
+  
+  build-backend:
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+          
+
+      - run: |
+          cd backend
+          dotnet restore
+          dotnet build
+
+  build-docker:
+    runs-on: ubuntu-latest
+    needs:
+      - build-frontend
+      - build-backend
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Build Frontend Docker Image
+        run:  docker build -t cloudvote-frontend ./frontend
+
+      - name: Build Backend Docker Image
+        run:  docker build -t cloudvote-backend ./backend
+
+  test-compose:
+    runs-on: ubuntu-latest
+
+    needs:
+      - build-docker
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Start Docker Compose
+        run: docker compose up -d --build
+
+      - name: Show Running Containers
+        run: docker ps
+
+      - name: Stop Containers
+        if: always()
+        run: docker compose down
+
+  docker-publish:
+    runs-on: ubuntu-latest
+    needs:
+      - build-docker
+      - test-compose
+
+    steps:
+      - uses: actions/checkout@v4
+      
+      - name: Set Image Tag
+        run: echo "IMAGE_TAG=${GITHUB_SHA::7}" >> $GITHUB_ENV
+
+      - name: Log in to Docker Hub
+        uses: docker/login-action@v3
+        with:
+          username: ${{ secrets.DOCKER_USERNAME }}
+          password: ${{ secrets.DOCKER_TOKEN }}
+
+      #- name: Build Frontend Image
+       # run: |
+       #   docker build -t ${{ secrets.DOCKER_USERNAME }}/cloudvote-frontend ./frontend
+      
+
+      #- name: Push Frontend Image
+        #run: |
+          #docker push ${{ secrets.DOCKER_USERNAME }}/cloudvote-frontend
+
+      #- name: Build Backend Image
+       # run: |
+       #   docker build -t ${{ secrets.DOCKER_USERNAME }}/cloudvote-backend ./backend
+
+      #- name: Push Backend Image
+        #run: |
+          #docker push ${{ secrets.DOCKER_USERNAME }}/cloudvote-backend
+
+      - name: Build Frontend Image
+        run: |
+          docker build \
+            -t ${{ secrets.DOCKER_USERNAME }}/cloudvote-frontend \
+            -t ${{ secrets.DOCKER_USERNAME }}/cloudvote-frontend${{ env.IMAGE_TAG }} \
+            ./frontend
+
+      - name: Push Frontend Images
+        run: |
+          docker push ${{ secrets.DOCKER_USERNAME }}/cloudvote-frontend
+          docker push ${{ secrets.DOCKER_USERNAME }}/cloudvote-frontend${{ env.IMAGE_TAG }}
+
+      - name: Build Backend Image
+        run: |
+          docker build \
+            -t ${{ secrets.DOCKER_USERNAME }}/cloudvote-backend \
+            -t ${{ secrets.DOCKER_USERNAME }}/cloudvote-backend${{ env.IMAGE_TAG }} \
+            ./backend
+
+      - name: Push Backend Images
+        run: |
+          docker push ${{ secrets.DOCKER_USERNAME }}/cloudvote-backend
+          docker push ${{ secrets.DOCKER_USERNAME }}/cloudvote-backend${{ env.IMAGE_TAG }}
+
+            
