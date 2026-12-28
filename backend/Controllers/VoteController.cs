@@ -54,7 +54,7 @@ namespace VotingSystem.Controllers
                 }
 
                 // Check whether event is active
-                if (votingEvent.Status != "Active")
+                if (votingEvent.CurrentStatus(DateTime.UtcNow) != "Active")
                 {
                     return BadRequest(new
                     {
@@ -162,8 +162,10 @@ namespace VotingSystem.Controllers
         [HttpGet("dashboard-stats")]
         public async Task<IActionResult> GetDashboardStats()
         {
+            var now = DateTime.UtcNow;
+
             var activeEvents = await _context.Events
-                .CountAsync(e => e.Status == "Active");
+                .CountAsync(e => e.StartTime <= now && now <= e.EndTime);
 
             var totalVotes = await _context.Votes
                 .CountAsync();
@@ -245,7 +247,7 @@ namespace VotingSystem.Controllers
             {
                 eventId = votingEvent.EventId,
                 eventName = votingEvent.Name,
-                eventStatus = votingEvent.Status,
+                eventStatus = votingEvent.CurrentStatus(DateTime.UtcNow),
 
                 totalVotes,
 

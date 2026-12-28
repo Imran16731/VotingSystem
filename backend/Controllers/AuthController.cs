@@ -1,4 +1,5 @@
 using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using System.Security.Claims;
@@ -15,6 +16,7 @@ namespace VotingSystem.Controllers
     {
         private readonly VotingDbContext _context;
         private readonly JwtService _jwtService;
+        private readonly PasswordHasher<User> _passwordHasher = new();
 
         public AuthController(
             VotingDbContext context,
@@ -55,10 +57,12 @@ namespace VotingSystem.Controllers
             {
                 Username = dto.Username,
                 Email = dto.Email,
-                Password = dto.Password,
                 Role = "User",
                 CreatedAt = DateTime.UtcNow
             };
+
+            // Store only a salted hash, never the password itself
+            user.Password = _passwordHasher.HashPassword(user, dto.Password);
 
             await _context.Users.AddAsync(user);
 
@@ -80,11 +84,9 @@ namespace VotingSystem.Controllers
         public async Task<IActionResult> Login(LoginDto dto)
         {
             var user = await _context.Users
-                .FirstOrDefaultAsync(u =>
-                    u.Email == dto.Email &&
-                    u.Password == dto.Password);
+                .FirstOrDefaultAsync(u => u.Email == dto.Email);
 
-            if (user == null)
+            if (user == null || !await VerifyPasswordAsync(user, dto.Password))
             {
                 return BadRequest(new
                 {
@@ -142,6 +144,47 @@ namespace VotingSystem.Controllers
                 email = user.Email,
                 role = user.Role
             });
+        }
+
+
+        // =========================================================
+        // PASSWORD CHECK
+        // =========================================================
+
+        private async Task<bool> VerifyPasswordAsync(User user, string password)
+        {
+            PasswordVerificationResult result;
+
+            try
+            {
+                result = _passwordHasher.VerifyHashedPassword(
+                    user, user.Password, password);
+            }
+            catch (FormatException)
+            {
+                // Not a hash: an account created before hashing was added
+                result = PasswordVerificationResult.Failed;
+            }
+
+            if (result == PasswordVerificationResult.Success)
+            {
+                return true;
+            }
+
+            // Old accounts still hold plain text. Hash them on first login.
+            var isOldPlainText =
+                !user.Password.StartsWith("AQAAAA") &&
+                user.Password == password;
+
+            if (result == PasswordVerificationResult.SuccessRehashNeeded ||
+                isOldPlainText)
+            {
+                user.Password = _passwordHasher.HashPassword(user, password);
+                await _context.SaveChangesAsync();
+                return true;
+            }
+
+            return false;
         }
     }
 }
